@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Harsha Tattoos — Brutalist Ink Zine</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              void: '#070708',
+              slab: '#111114',
+              steel: '#19191E',
+              bone: '#F5F3EF',
+              ash: '#9E9BA3',
+              crimson: '#C81E1E',
+              'crimson-dark': '#8F1414',
+              wire: '#2A2A32',
+            },
+            fontFamily: {
+              display: ['"Syne"', 'sans-serif'],
+              body: ['"Space Grotesk"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+              signature: ['"Great Vibes"', 'cursive'],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Great+Vibes&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+      rel="stylesheet"
+    />
+    <style>
+      .material-symbols-outlined {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        overflow: hidden;
+        vertical-align: middle;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      dialog::backdrop {
+        background: rgba(7, 7, 8, 0.92);
+      }
+      .zine-grid-bg {
+        background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+    </style>
+  </head>
+  <body class="bg-void text-bone font-body antialiased selection:bg-crimson selection:text-bone">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
