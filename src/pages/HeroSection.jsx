@@ -1,17 +1,21 @@
 import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
+import { gsap } from '../utils/motion';
+import { useMagnetic } from '../hooks/useMagnetic';
 import { STUDIO_PORTRAIT_URL } from '../data/works';
+import { INTRO_DONE_EVENT } from '../components/IntroOverlay';
 import { useSiteImage } from '../hooks/useSiteImage';
 
 export default function HeroSection({ onBookClick }) {
   const heroPortrait = useSiteImage('hero-portrait', STUDIO_PORTRAIT_URL);
   const rootRef = useRef(null);
+  const bookRef = useMagnetic(0.3);
+  const exploreRef = useMagnetic(0.3);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
-    // Wait for the signature intro overlay to finish on first visit
+    // On first visit, wait for the intro overlay to hand off before playing
     let introPending = true;
     try {
       introPending = !sessionStorage.getItem('harsha_intro_seen');
@@ -19,29 +23,64 @@ export default function HeroSection({ onBookClick }) {
       // ignore
     }
 
+    // Hide everything up front so nothing flashes while the intro plays
     const ctx = gsap.context(() => {
       const path = rootRef.current.querySelector('.hero-sig-path');
       const len = path.getTotalLength();
       gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
       gsap.set('.hero-line-inner', { yPercent: 110 });
       gsap.set('.hero-reveal', { opacity: 0, y: 24 });
-      gsap.set('.hero-portrait-img', { clipPath: 'inset(0 100% 0 0)', scale: 1.12 });
+      gsap.set('.hero-portrait-img', { clipPath: 'inset(0 100% 0 0)', scale: 1.28 });
       gsap.set('.hero-portrait-tag', { opacity: 0 });
-
-      gsap
-        .timeline({ delay: introPending ? 2.5 : 0.1, defaults: { ease: 'power2.inOut' } })
-        // headline lines slide up out of a mask, like the signature being written
-        .to('.hero-line-inner', { yPercent: 0, duration: 0.9, stagger: 0.14, ease: 'power3.out' }, 0)
-        // crimson underline strokes in, same curve as the intro signature
-        .to(path, { strokeDashoffset: 0, duration: 0.9 }, 0.55)
-        // portrait wipes in left to right
-        .to('.hero-portrait-img', { clipPath: 'inset(0 0% 0 0)', duration: 1.1 }, 0.2)
-        .to('.hero-portrait-img', { scale: 1, duration: 1.6, ease: 'power2.out' }, 0.2)
-        .to('.hero-portrait-tag', { opacity: 1, duration: 0.4, stagger: 0.12, ease: 'power2.out' }, 1.0)
-        .to('.hero-reveal', { opacity: 1, y: 0, duration: 0.7, stagger: 0.12, ease: 'power2.out' }, 0.6);
     }, rootRef);
 
-    return () => ctx.revert();
+    let fallback;
+    let started = false;
+    const play = (handoff) => {
+      if (started) return;
+      started = true;
+      ctx.add(() => {
+        const path = rootRef.current.querySelector('.hero-sig-path');
+        // when the intro underline flew in, it is already sitting in this slot
+        if (handoff) gsap.set(path, { strokeDashoffset: 0 });
+
+        const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } });
+        tl.to('.hero-line-inner', { yPercent: 0, duration: 0.9, stagger: 0.14, ease: 'power3.out' }, 0)
+          .to('.hero-portrait-img', { clipPath: 'inset(0 0% 0 0)', duration: 1.1 }, 0.2)
+          .to('.hero-portrait-img', { scale: 1.1, duration: 1.6, ease: 'power2.out' }, 0.2)
+          .to('.hero-portrait-tag', { opacity: 1, duration: 0.4, stagger: 0.12, ease: 'power2.out' }, 1.0)
+          .to('.hero-reveal', { opacity: 1, y: 0, duration: 0.7, stagger: 0.12, ease: 'power2.out' }, 0.6);
+        // slow parallax drift on the portrait as the page scrolls (image is oversized to allow it)
+        gsap.fromTo(
+          '.hero-portrait-img',
+          { yPercent: -4 },
+          {
+            yPercent: 4,
+            ease: 'none',
+            scrollTrigger: { trigger: '#hero-portrait-frame', start: 'top bottom', end: 'bottom top', scrub: true },
+          }
+        );
+        if (!handoff) tl.to(path, { strokeDashoffset: 0, duration: 0.9 }, 0.55);
+      });
+    };
+
+    const onIntroDone = (e) => {
+      clearTimeout(fallback);
+      play(!!e.detail?.handoff);
+    };
+
+    if (introPending) {
+      window.addEventListener(INTRO_DONE_EVENT, onIntroDone, { once: true });
+      fallback = setTimeout(() => play(false), 9000);
+    } else {
+      play(false);
+    }
+
+    return () => {
+      window.removeEventListener(INTRO_DONE_EVENT, onIntroDone);
+      clearTimeout(fallback);
+      ctx.revert();
+    };
   }, []);
 
   return (
@@ -81,17 +120,21 @@ export default function HeroSection({ onBookClick }) {
 
           <div className="hero-reveal flex flex-wrap items-center gap-4">
             <button
+              ref={bookRef}
               type="button"
               onClick={onBookClick}
-              className="bg-crimson hover:bg-crimson-dark text-bone font-mono text-xs sm:text-sm font-bold uppercase tracking-widest px-7 py-4 transition-colors"
+              className="group bg-crimson hover:bg-crimson-dark text-bone font-mono text-xs sm:text-sm font-bold uppercase tracking-widest px-7 py-4 transition-colors"
             >
-              BOOK A CONSULTATION ↗
+              BOOK A CONSULTATION{' '}
+              <span className="inline-block transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
             </button>
             <a
+              ref={exploreRef}
               href="#works"
-              className="border border-wire hover:border-bone text-bone font-mono text-xs sm:text-sm uppercase tracking-widest px-7 py-4 transition-colors"
+              className="group border border-wire hover:border-bone text-bone font-mono text-xs sm:text-sm uppercase tracking-widest px-7 py-4 transition-colors"
             >
-              EXPLORE ARCHIVE
+              EXPLORE ARCHIVE{' '}
+              <span className="inline-block transition-transform duration-300 group-hover:translate-y-1">↓</span>
             </a>
           </div>
         </div>

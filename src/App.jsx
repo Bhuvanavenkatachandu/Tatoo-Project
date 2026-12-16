@@ -3,6 +3,10 @@ import IntroOverlay from './components/IntroOverlay';
 import Header from './components/Header';
 import MobileBookingBar from './components/MobileBookingBar';
 import ArtworkModal from './components/ArtworkModal';
+import Footer from './components/Footer';
+import PageEffects from './components/PageEffects';
+import PageTransition from './components/PageTransition';
+import { scrollToTarget } from './utils/motion';
 import HeroSection from './pages/HeroSection';
 import WorksSection from './pages/WorksSection';
 import ArtistSection from './pages/ArtistSection';
@@ -13,9 +17,19 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import { WORKS } from './data/works';
 import { isAdminAuthenticated } from './utils/storage';
 
+const introSeen = () => {
+  try {
+    return !!sessionStorage.getItem('harsha_intro_seen');
+  } catch {
+    return false;
+  }
+};
+
 export default function App() {
   const [activeArtworkIdx, setActiveArtworkIdx] = useState(null);
   const [pathname, setPathname] = useState(() => window.location.pathname);
+  // fade the page in on return visits only; first visits get the intro instead (decided once)
+  const [animateEntry] = useState(() => introSeen());
   const [adminAuthed, setAdminAuthed] = useState(() => isAdminAuthenticated());
 
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
@@ -35,13 +49,21 @@ export default function App() {
 
   if (isAdminRoute) {
     if (!adminAuthed) {
-      return <AdminLogin onLoginSuccess={() => setAdminAuthed(true)} />;
+      return (
+        <PageTransition key="admin-login" slide>
+          <AdminLogin onLoginSuccess={() => setAdminAuthed(true)} />
+        </PageTransition>
+      );
     }
-    return <AdminDashboard onLogout={() => setAdminAuthed(false)} />;
+    return (
+      <PageTransition key="admin-dashboard" slide>
+        <AdminDashboard onLogout={() => setAdminAuthed(false)} />
+      </PageTransition>
+    );
   }
 
   const scrollToBooking = () => {
-    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
+    scrollToTarget('#booking');
   };
 
   const handleNavigateArtwork = (delta) => {
@@ -52,8 +74,9 @@ export default function App() {
   };
 
   return (
-    <>
+    <PageTransition key="site" skip={!animateEntry}>
       <IntroOverlay />
+      <PageEffects />
 
       <div className="min-h-screen flex flex-col bg-void zine-grid-bg">
         <Header onBookClick={scrollToBooking} />
@@ -65,6 +88,7 @@ export default function App() {
           <ProcessSection />
           <BookingSection />
         </main>
+        <Footer />
       </div>
 
       <MobileBookingBar />
@@ -74,6 +98,6 @@ export default function App() {
         onClose={() => setActiveArtworkIdx(null)}
         onNavigate={handleNavigateArtwork}
       />
-    </>
+    </PageTransition>
   );
 }
